@@ -1,0 +1,23 @@
+Phần 1 - phân tích
+
+1. Phân tích các phương thức hiện có trong RefreshTokenService và RefreshTokenRepository
+    - RefreshTokenService hiện có các chức năng chính như tạo refresh token mới, logout theo phiên hiện tại, logout toàn bộ thiết bị và dọn dẹp token hết hạn.
+    - RefreshTokenRepository hỗ trợ tìm token theo chuỗi token, xóa theo userId, xóa theo userId + deviceId, và xóa các token đã hết hạn.
+
+    -->  Tuy nhiên, cơ chế cũ chỉ xóa đúng một token khi logout nên chưa đủ cho trường hợp người dùng đăng nhập nhiều thiết bị. Vì vậy, cần bổ sung deviceId để định danh từng phiên, từ đó phân biệt rõ logout hiện tại và logout toàn bộ thiết bị.
+
+2. Hạn chế:
+    - Hệ thống đang có ba hạn chế lớn:
+        + Không định danh từng thiết bị/phiên nên không biết refresh token nào thuộc thiết bị nào.
+        + Chỉ logout theo token hiện tại, chưa có chức năng logout toàn bộ thiết bị theo user.
+        + Chưa có cơ chế dọn dẹp token hết hạn, nên dữ liệu cũ có thể tích tụ theo thời gian.
+
+3. Phương án cải tiến
+    - Giải pháp nên triển khai theo hướng sau:
+        + Thêm trường deviceId vào RefreshToken để định danh duy nhất thiết bị/phiên.
+        + Khi tạo refresh token mới, service phải gán deviceId cho token đó.
+        + Cập nhật repository để có:
+        + xóa theo userId + deviceId cho logout hiện tại,
+        + xóa theo userId cho logout toàn bộ thiết bị.
+        + Bọc các thao tác xóa nhiều bản ghi trong @Transactional để đảm bảo tính toàn vẹn dữ liệu; Spring Framework nêu rõ @Transactional được dùng cho các method public và các lời gọi phải đi qua proxy của Spring.
+        + Thêm một job dọn dẹp token hết hạn định kỳ bằng @Scheduled; Spring hỗ trợ @Scheduled cho tác vụ chạy lặp theo lịch
